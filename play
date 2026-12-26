@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pakim Games</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body { font-family: sans-serif; background: #1c1c1e; color: #fff; text-align: center; padding: 20px; }
+    .card { background: #2c2c2e; border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    .balance { font-size: 24px; font-weight: bold; color: #ffd60a; margin-bottom: 15px; }
+    .slots { font-size: 48px; letter-spacing: 10px; margin: 20px 0; }
+    button { width: 100%; padding: 14px; margin: 6px 0; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; background: #0a84ff; color: #fff; }
+    button:active { opacity: 0.8; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 15px; }
+    .tabs button { background: #3a3a3c; }
+    .tabs button.active { background: #0a84ff; }
+  </style>
+</head>
+<body>
+  <div class="balance">Баланс: <span id="bal">1000</span> 🪙</div>
+
+  <div class="tabs">
+    <button class="active" onclick="showGame('slots', this)">🎰 Слоты</button>
+    <button onclick="showGame('dice', this)">🎲 Кости</button>
+  </div>
+
+  <div id="slots" class="card">
+    <h3>Слот-машина (виртуальные монеты)</h3>
+    <div class="slots" id="reels">🍒 🍋 7️⃣</div>
+    <p id="slot-res">Выбери ставку</p>
+    <button onclick="spinSlots(50)">Крутить за 50 🪙</button>
+    <button onclick="spinSlots(100)">Крутить за 100 🪙</button>
+  </div>
+
+  <div id="dice" class="card" style="display:none;">
+    <h3>Кости против бота</h3>
+    <div class="slots" id="dice-res">🎲 vs 🎲</div>
+    <p id="dice-text">Брось кубик!</p>
+    <button onclick="playDice(50)">Ставка 50 🪙</button>
+    <button onclick="playDice(100)">Ставка 100 🪙</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.expand();
+
+    let balance = 1000;
+    const symbols = ["🍒", "🍋", "🍇", "🔔", "7️⃣"];
+
+    function updateBal(val) {
+      balance += val;
+      document.getElementById("bal").innerText = balance;
+    }
+
+    function showGame(id, btn) {
+      document.getElementById("slots").style.display = id === "slots" ? "block" : "none";
+      document.getElementById("dice").style.display = id === "dice" ? "block" : "none";
+      document.querySelectorAll(".tabs button").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+
+    function spinSlots(bet) {
+      if (balance < bet) return alert("Недостаточно монет!");
+      updateBal(-bet);
+      const r1 = symbols[Math.floor(Math.random() * symbols.length)];
+      const r2 = symbols[Math.floor(Math.random() * symbols.length)];
+      const r3 = symbols[Math.floor(Math.random() * symbols.length)];
+      document.getElementById("reels").innerText = `${r1} ${r2} ${r3}`;
+
+      if (r1 === r2 && r2 === r3) {
+        const win = r1 === "7️⃣" ? bet * 10 : bet * 5;
+        updateBal(win);
+        document.getElementById("slot-res").innerText = `🔥 Джекпот! +${win} 🪙`;
+      } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+        const win = Math.floor(bet * 1.5);
+        updateBal(win);
+        document.getElementById("slot-res").innerText = `✨ Два совпадения! +${win} 🪙`;
+      } else {
+        document.getElementById("slot-res").innerText = "💨 Мимо!";
+      }
+    }
+
+    function playDice(bet) {
+      if (balance < bet) return alert("Недостаточно монет!");
+      updateBal(-bet);
+      const u = Math.floor(Math.random() * 6) + 1;
+      const b = Math.floor(Math.random() * 6) + 1;
+      document.getElementById("dice-res").innerText = `Ты: ${u} | Бот: ${b}`;
+      if (u > b) {
+        updateBal(bet * 2);
+        document.getElementById("dice-text").innerText = `🎉 Победа! +${bet * 2} 🪙`;
+      } else if (u === b) {
+        updateBal(bet);
+        document.getElementById("dice-text").innerText = "🤝 Ничья!";
+      } else {
+        document.getElementById("dice-text").innerText = "💨 Бот выиграл!";
+      }
+    }
+  </script>
+</body>
+</html>
